@@ -312,8 +312,21 @@ def main() -> int:
     else:
         print('警告: uploaded_images.json に画像 URL がありません。wp_upload.py を先に実行してください。', file=sys.stderr)
 
+    # Try to resolve the first image to an attachment ID for featured_media
+    featured_media_id = None
+    if image_urls:
+        first_url = image_urls[0]
+        try:
+            featured_media_id = find_attachment_id_by_url(session, auth, url, first_url)
+            if featured_media_id is None:
+                print('警告: 最初の画像のメディアIDが見つかりませんでした。サムネイルは設定されません。', file=sys.stderr)
+            else:
+                print(f'サムネイルに設定するメディアID={featured_media_id}')
+        except Exception as exc:
+            print(f'警告: メディアID取得中にエラーが発生しました: {exc}', file=sys.stderr)
+
     print(f'投稿作成中: タイトル="{final_title}", ステータス={args.status}')
-    response = create_post(session, auth, url, final_title, content, args.status, args.category)
+    response = create_post(session, auth, url, final_title, content, args.status, args.category, featured_media=featured_media_id)
 
     if response.status_code in (200, 201):
         json_data = response.json()
